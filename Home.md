@@ -1,22 +1,37 @@
-LosMergeados
 
-Bienvenido a la Wiki del proyecto Sistema de Recomendación de Libros, Cómics y Manga.
 
-Acerca del proyecto
+## title: “Inicio”
 
-El objetivo del proyecto es desarrollar un sistema de recomendación de libros, cómics y manga disponibles en México, considerando las preferencias y valoraciones de los usuarios.
+# Sistema de Recomendación de Libros, Cómics y Manga
 
-Documentación
+¡Bienvenido a la Wiki de LosMergeados!
 
-La Wiki centralizará la documentación del equipo, incluyendo:
+## ¿De qué trata el proyecto?
 
-Organización y colaboración.
-Requerimientos del sistema.
-Diseño y arquitectura.
-Investigación de fuentes de datos, APIs y algoritmos de recomendación.
+El proyecto busca desarrollar un sistema de recomendación de libros,
+cómics y manga disponibles en México, considerando las preferencias y
+valoraciones de los usuarios.
 
-Esta documentación se actualizará conforme avance el proyecto.
+## Objetivo
 
-Equipo
+Definir y desarrollar progresivamente una solución que permita a los
+usuarios descubrir contenido que se adapte a sus intereses.
 
-LosMergeados — SE-7003-2027
+## Documentación del proyecto
+
+En esta Wiki se organizará la información relacionada con:
+
+- **Equipo y organización:** integrantes, responsabilidades y
+  colaboración.
+- **Requerimientos:** necesidades y funcionalidades del sistema.
+- **Diseño:** arquitectura, decisiones técnicas y componentes.
+- **Investigación:** fuentes de datos, APIs y algoritmos de
+  recomendación.
+
+La documentación se actualizará conforme avance el proyecto y se validen
+las decisiones del equipo.
+
+## Repositorio
+
+El código fuente y los archivos de trabajo se encuentran en el
+repositorio de GitHub de LosMergeados.
