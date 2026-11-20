@@ -1,0 +1,146 @@
+# Modelo de datos
+
+
+El sistema utiliza un modelo de dominio basado en una sola entidad
+conceptual, **Book**, que representa cualquier obra del catálogo: libro,
+cómic o manga. Está definida en
+`src/main/java/mx/losmergeados/recomendador/book/Book.java`.
+
+Para la persistencia se utiliza además `BookEntity`, definida en
+`src/main/java/mx/losmergeados/recomendador/book/BookEntity.java`. Esta
+clase representa el registro de una obra dentro de PostgreSQL y permite
+separar el modelo de dominio de la representación utilizada por JPA.
+
+## Campos de `Book`
+
+| Campo | Tipo | Descripción | Ejemplo |
+|----|----|----|----|
+| `id` | `Long` | Identificador único | `1` |
+| `title` | `String` | Título de la obra | `"Akira"` |
+| `author` | `String` | Autor o autora | `"Katsuhiro Otomo"` |
+| `genre` | `String` | Género principal | `"Ciencia ficción"` |
+| `format` | `Format` (enum) | Formato de la obra | `MANGA` |
+| `status` | `PublicationStatus` (enum) | Estatus de publicación | `COMPLETED` |
+
+## Valores de `format`
+
+| Valor   | Se muestra como |
+|---------|-----------------|
+| `BOOK`  | Libro           |
+| `COMIC` | Cómic           |
+| `MANGA` | Manga           |
+
+## Valores de `status`
+
+| Valor       | Se muestra como | Significado                        |
+|-------------|-----------------|------------------------------------|
+| `ONGOING`   | En publicación  | La obra sigue publicándose         |
+| `COMPLETED` | Finalizado      | La obra terminó                    |
+| `HIATUS`    | En pausa        | Publicación detenida temporalmente |
+| `CANCELLED` | Cancelado       | La publicación se canceló          |
+
+Si se agrega un valor nuevo, debe actualizarse el `enum` correspondiente
+(`Format.java` o `PublicationStatus.java`) y las partes de la interfaz
+que utilicen esos valores.
+
+## Persistencia
+
+La información del catálogo se almacena actualmente en **PostgreSQL**,
+mediante **Spring Data JPA** e **Hibernate**.
+
+La relación entre las clases principales es:
+
+``` text
+Book
+ │
+ │ conversión
+ ▼
+BookEntity
+ │
+ ▼
+BookRepository
+ │
+ ▼
+PostgreSQL (Neon)
+```
+
+`BookEntity` contiene los campos del modelo de dominio y además
+incorpora información necesaria para identificar el origen de una obra,
+como `sourceId`. Este campo permite evitar que una misma obra
+proveniente de una fuente externa se importe varias veces.
+
+El repositorio `BookRepository` se encarga de las operaciones de acceso
+a datos y extiende `JpaRepository`.
+
+Actualmente el esquema de la base de datos es administrado por Hibernate
+mediante:
+
+``` properties
+spring.jpa.hibernate.ddl-auto=update
+```
+
+Posteriormente se planea incorporar **Flyway** para gestionar las
+migraciones del esquema de forma explícita y versionada.
+
+## Integración con fuentes externas
+
+Las obras pueden obtenerse desde **Open Library** antes de incorporarse
+al catálogo local.
+
+La información externa se representa mediante `OpenLibraryBook`, que
+contiene datos como:
+
+- `sourceId`
+- `title`
+- `authors`
+- `subjects`
+- `firstPublishYear`
+- `coverUrl`
+- `sourceUrl`
+
+No todos estos datos forman parte actualmente de `Book`. Al importar una
+obra, se transforma la información externa al modelo interno y se
+asignan el formato y estatus correspondientes.
+
+El flujo principal es:
+
+``` text
+Open Library
+     │
+     ▼
+OpenLibraryBook
+     │
+     ▼
+BookCatalog.importFromOpenLibrary(...)
+     │
+     ▼
+BookEntity
+     │
+     ▼
+PostgreSQL
+```
+
+La importación es idempotente respecto a `sourceId`: si una obra con el
+mismo identificador de origen ya existe, no se crea un registro
+duplicado.
+
+## Modelo futuro
+
+El modelo actual todavía es deliberadamente sencillo. Conforme se
+incorporen nuevas funcionalidades, se prevé ampliar la información de
+las obras y agregar nuevas entidades.
+
+Entre las extensiones previstas se encuentran:
+
+- Información más completa de las obras proveniente de fuentes externas.
+- Géneros y autores como estructuras que permitan múltiples valores.
+- Disponibilidad de la obra en México.
+- Entidad de **usuario**.
+- Preferencias de usuario.
+- Valoraciones de obras.
+- Historial de interacción.
+- Información necesaria para el motor de recomendaciones.
+
+Estas extensiones se implementarán conforme avance el proyecto y se
+definan sus requisitos en el PRD y en las decisiones de arquitectura
+correspondientes.

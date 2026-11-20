@@ -1,0 +1,237 @@
+# Consolidación de avances de ambos proyectos
+
+
+## Git-Wreckers
+
+| Avance verificado | Evidencia en [Git-Wreckers](https://github.com/SE-7003-2027/Git-Wreckers/tree/b79b582b032d779727dce58b42c83797a9a6aa59) | Aprovechamiento |
+|----|----|----|
+| API con listado, filtro `?tipo=`, detalle por ID y 404 | `backend/app/routes/libros.py` | Conservar comportamiento en Java; se adaptó al contrato actual de la API |
+| Servicio separado de las rutas y obras de ejemplo | `backend/app/services/catalogo.py` | Reutilizar separación de responsabilidades y casos de prueba |
+| Modelo Pydantic: `id`, `titulo`, `tipo`, `genero`, `autor`, `calificacion` | `backend/app/models/libro.py` | Mapear campos; excluir la calificación fija como valoración real |
+| Estado del servicio, documentación FastAPI y CORS | `backend/app/main.py` | Conservar salud y documentación de API; CORS no es necesario para la vista del mismo servidor |
+| Página que consulta la API y filtra por tipo | `frontend/index.html`, `frontend/js/main.js` | Conservar como antecedente; la vista de LosMergeados cubre y amplía ese recorrido |
+| Pruebas del backend principal | `backend/tests/test_libros.py`, `test_health.py` | Recuperar casos de listado, filtros, vacío, detalle y errores; adaptar las pruebas al proyecto Java |
+| PRD, RFC, arquitectura, evaluación tecnológica, fuentes, algoritmos y prueba Flask/FastAPI | `wiki/PRD.qmd`, `RFC.qmd`, `Arquitectura.qmd`, `Evaluacion-de-tecnologias.qmd`, `Fuentes-de-datos-y-APIs.qmd`, `Algoritmos-de-recomendacion.qmd`, `Prueba-tecnica-backend-framework.qmd` | Conservar requisitos e investigación, adaptándolos al backend acordado |
+| Prototipo anterior y prueba comparativa de frameworks | `demo/`, `backend/spikes/flask-vs-fastapi/` | Referencia histórica, fuera de la aplicación unificada |
+
+Las obras y funcionalidades de Git-Wreckers se conservaron como
+antecedente de integración. No se trasladó su modelo de valoración fija
+como si representara valoraciones reales de usuarios.
+
+## Equipo 7 – Recomendador de libros
+
+| Avance verificado | Evidencia en [Equipo 7](https://github.com/SE-7003-2027/Equipo7-RecomendadorLibros/tree/15c30ee6b7d1a926c14f9db91f7888a1929e27a4) | Aprovechamiento |
+|----|----|----|
+| Java 21, Spring Boot 3 y Maven Wrapper | `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/` | Base ejecutable unificada, sin un segundo servidor para el frontend |
+| `GET /api/books` y catálogo de obras de ejemplo | `src/main/java/mx/equipo7/recomendador/book/BookController.java` | Conservar contrato y adaptar la fuente de datos a persistencia |
+| Obra con título, autor, género, formato y estatus | `src/main/java/mx/equipo7/recomendador/book/Book.java` | Conservar el modelo de dominio y formalizar formato/estatus mediante enums |
+| Búsqueda por título/autor/género, filtros de formato/estatus y agrupación | `src/main/resources/static/js/app.js` | Reutilizar la vista y trasladar búsqueda/filtros al backend |
+| Estados de carga, vacío y error con reintento | `src/main/resources/static/index.html`, `css/styles.css`, `js/app.js` | Conservar presentación e interacción |
+| Pruebas web y de contexto | `src/test/java/mx/equipo7/recomendador/book/BookControllerTest.java`, `RecomendadorApplicationTests.java` | Base para la suite de pruebas Java |
+| Guía de contribución y wiki práctica | `CONTRIBUTING.md`, `docs/wiki/` | Conservar instalación, API, modelo, vista, roadmap y convenciones de colaboración |
+
+El proyecto de Equipo 7 proporcionó la base Java, Spring Boot, la
+interfaz web y el modelo inicial que posteriormente se integraron y
+ampliaron en LosMergeados.
+
+## Trabajo integrado en LosMergeados
+
+La decisión de unificación estableció Spring Boot como base común y la
+incorporación de la documentación y avances de ambos equipos. La
+integración posterior se realizó sobre `main` mediante ramas y Pull
+Requests, manteniendo la historia de Git y evitando conservar dos
+aplicaciones independientes.
+
+El estado actual de `main` incluye persistencia PostgreSQL mediante
+Spring Data JPA e Hibernate, integración con Open Library y una interfaz
+web conectada al backend.
+
+| Avance integrado | Evidencia actual | Estado |
+|----|----|----|
+| Paquete `mx.losmergeados.recomendador` y modelo de dominio | `src/main/java/mx/losmergeados/recomendador/book/` | Implementado |
+| Modelo `Book` con `Format` y `PublicationStatus` | `Book.java`, `Format.java`, `PublicationStatus.java` | Implementado |
+| Persistencia PostgreSQL | `BookEntity.java`, `BookRepository.java`, configuración de `application.properties` | Implementado |
+| PostgreSQL hospedado en Neon | Variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Implementado |
+| Catálogo persistente | `BookCatalog.java` + `BookRepository` | Implementado |
+| Búsqueda por texto en backend | `GET /api/books?q=` | Implementado |
+| Filtros de formato y estatus | `GET /api/books?format=...&status=...` | Implementado |
+| Detalle por identificador | `GET /api/books/{id}` | Implementado |
+| Búsqueda externa | `GET /api/books/external?title=...` | Implementado |
+| Integración con Open Library | `OpenLibraryClient.java`, `OpenLibraryBook.java` | Implementado |
+| Importación de obras externas | `POST /api/books/import` | Implementado |
+| Prevención de duplicados externos | `BookEntity.sourceId` + `BookRepository.findBySourceId(...)` | Implementado |
+| Interfaz web | `src/main/resources/static/` | Implementado |
+| Detalle desde la interfaz | `GET /api/books/{id}` y `#obra/{id}` | Implementado |
+| Estados de carga, vacío y error | `index.html`, `styles.css`, `app.js` | Implementado |
+| Salud de la aplicación | `HealthController.java` | Implementado |
+| OpenAPI/Swagger | `pom.xml`, `application.properties` | Implementado |
+| Pruebas automatizadas | `src/test/java/mx/losmergeados/recomendador/` | Implementado |
+| Registro e inicio de sesión | Pendiente | Futuro |
+| Valoraciones e historial | Pendiente | Futuro |
+| Recomendaciones personalizadas | Pendiente | Futuro |
+| Disponibilidad en México | Pendiente | Futuro |
+| Migraciones con Flyway | Pendiente | Próximo trabajo |
+
+La consolidación actual ya no corresponde al estado inicial de
+`Sprint4`. Las tablas anteriores de este documento se mantienen como
+evidencia del origen de los componentes, mientras que esta sección
+describe el estado vigente de la aplicación integrada.
+
+## Comparación y decisiones de integración
+
+| Elemento | Decisión | Justificación y adaptación |
+|----|----|----|
+| Base de aplicación | **Conservar** Spring Boot | API, vista, Maven, pruebas y persistencia forman ahora una sola aplicación |
+| Servicio y contratos de Git-Wreckers | **Adaptar** | Se reutilizó el comportamiento del catálogo, filtros, detalle y casos de error, pero se implementó con Java y Spring Boot |
+| Interfaz | **Conservar y ampliar** HTML/CSS/JS de Equipo 7 | La interfaz ya proporcionaba catálogo, filtros, agrupación y estados visuales; posteriormente se conectó al backend y al detalle por ID |
+| Campos de obra | **Conservar** `id/title/author/genre/format/status` | `titulo→title`, `tipo→format`, `genero→genre`, `autor→author`; `libro/comic/manga→BOOK/COMIC/MANGA` |
+| Persistencia | **Incorporar PostgreSQL + Spring Data JPA** | Sustituye el catálogo únicamente en memoria y permite conservar las obras entre ejecuciones |
+| Infraestructura de base de datos | **Incorporar Neon** | Proporciona una instancia PostgreSQL accesible desde la aplicación sin requerir un servidor PostgreSQL local |
+| Fuente externa | **Incorporar Open Library** | Permite buscar obras fuera del catálogo local e importar resultados seleccionados |
+| Identificación externa | **Incorporar `sourceId`** | Permite relacionar una obra importada con su identificador de Open Library y evitar duplicados |
+| `calificacion` fija | **Descartar de la migración del modelo** | No representa valoraciones de usuarios. Las valoraciones requieren su propio modelo y reglas |
+| Catálogos de ejemplo | **Conservar como datos iniciales de prueba** | Sirvieron para validar filtros, búsqueda, detalle y presentación antes y después de la persistencia |
+| Documentación | **Conservar y armonizar** | PRD, RFC, arquitectura, modelo, API, fuentes y vista se actualizan para distinguir implementación actual y trabajo futuro |
+| Fuentes y algoritmos investigados | **Conservar como antecedentes y propuestas** | La investigación no se considera automáticamente una funcionalidad implementada |
+| `demo/`, frontend y backend Python, spike Flask/FastAPI | **Excluir de la aplicación unificada** | Son prototipos o implementaciones de otra tecnología. Se conservan en sus repositorios originales |
+| CI y herramientas específicas de Python | **No trasladar literalmente** | El proyecto unificado utiliza Maven y la suite de pruebas Java |
+| Ramas y colaboración | **Conservar** | Se trabaja desde ramas, con Pull Requests, Conventional Commits y revisión antes de integrar a `main` |
+
+La integración conserva las fortalezas de ambos proyectos sin mantener
+dos backends ni dos aplicaciones web independientes. Las decisiones
+históricas siguen siendo útiles para explicar por qué se eligió Spring
+Boot y qué elementos fueron reutilizados o adaptados.
+
+## Estado actual de la arquitectura
+
+El flujo principal de la aplicación integrada es:
+
+``` text
+                    ┌──────────────────────┐
+                    │      Navegador        │
+                    │   HTML / CSS / JS     │
+                    └──────────┬───────────┘
+                               │ HTTP
+                               ▼
+                    ┌──────────────────────┐
+                    │     Spring Boot       │
+                    │    REST Controller    │
+                    └───────┬───────┬──────┘
+                            │       │
+                catálogo local      │ búsqueda/importación
+                            │       │
+                            ▼       ▼
+                    ┌────────────┐  ┌─────────────────┐
+                    │ Spring Data│  │  Open Library   │
+                    │    JPA     │  │      API        │
+                    └─────┬──────┘  └─────────────────┘
+                          │
+                          ▼
+                    ┌────────────┐
+                    │ PostgreSQL  │
+                    │    Neon     │
+                    └────────────┘
+```
+
+Para el catálogo local, `Book` representa el modelo de dominio,
+`BookEntity` representa la persistencia y `BookRepository` proporciona
+el acceso a PostgreSQL.
+
+Para las fuentes externas, `OpenLibraryClient` consulta la API y
+transforma los resultados en `OpenLibraryBook`. Cuando el usuario decide
+importar una obra, el backend transforma los datos necesarios al modelo
+persistente y verifica `sourceId` para evitar duplicados.
+
+## Plan y seguimiento de pendientes
+
+Las tareas que siguen deben distinguirse de las funcionalidades ya
+implementadas. La persistencia y la primera integración con una fuente
+externa ya no son pendientes; el trabajo futuro se concentra en
+migraciones, usuarios, valoraciones, recomendaciones y ampliaciones del
+catálogo.
+
+| Prioridad | Trabajo y resultado comprobable | Dependencia |
+|----|----|----|
+| 1 · Próximo | Incorporar Flyway para administrar el esquema de PostgreSQL mediante migraciones y cambiar Hibernate de `ddl-auto=update` a una estrategia apropiada para un esquema controlado | Persistencia actual estable |
+| 2 · Indispensable | Definir e implementar registro e inicio de sesión de usuarios | Modelo de usuario y seguridad |
+| 3 · Indispensable | Definir modelo de valoraciones e historial de interacción | Usuarios |
+| 4 · Trabajo en paralelo | Mejorar categorización por género y clasificación de obras | Modelo de datos |
+| 5 · Trabajo en paralelo | Ampliar búsqueda y filtros, incluyendo paginación para catálogos grandes | API REST |
+| 6 · Después de usuarios y valoraciones | Implementar recomendaciones personalizadas | Historial, valoraciones y modelo de recomendaciones |
+| 7 · Después de consolidar fuentes | Integrar fuentes adicionales y normalizar sus datos | Contrato interno y estrategia de fuentes |
+| 8 · Trabajo futuro | Investigar disponibilidad real de las obras en México | Fuentes comerciales o de disponibilidad |
+| 9 · Documentación continua | Mantener arquitectura, modelo, API, fuentes, vista y roadmap sincronizados con el código | Todos los cambios anteriores |
+
+Las recomendaciones, valoraciones, cuentas y disponibilidad en México
+permanecen dentro del alcance futuro del proyecto. No deben presentarse
+como funcionalidades disponibles mientras no exista una implementación
+verificable.
+
+## Demo y verificación actual
+
+La demo actual debe centrarse en las funcionalidades que ya existen en
+`main`.
+
+Se propone el siguiente recorrido:
+
+1.  Configurar JDK 21 y las variables de conexión a PostgreSQL/Neon.
+2.  Arrancar la aplicación con Maven Wrapper.
+3.  Abrir la interfaz en `http://localhost:8080`.
+4.  Consultar el catálogo local y comprobar búsqueda por título, autor o
+    género.
+5.  Aplicar filtros de formato y estatus y comprobar la agrupación de
+    resultados.
+6.  Abrir una obra desde la interfaz y comprobar que el detalle se
+    obtiene mediante `GET /api/books/{id}`.
+7.  Consultar una obra inexistente y comprobar la respuesta de error.
+8.  Realizar una búsqueda externa mediante Open Library.
+9.  Seleccionar un resultado externo e importarlo al catálogo.
+10. Volver a consultar el catálogo y comprobar que la obra importada
+    aparece en PostgreSQL.
+11. Intentar importar nuevamente la misma obra y comprobar que
+    `sourceId` evita crear un duplicado.
+12. Consultar `/api/health` y `/v3/api-docs`.
+
+Este recorrido corresponde a la aplicación integrada actual. Las
+recomendaciones personalizadas, valoraciones, cuentas y disponibilidad
+en México no deben incluirse como parte de la demo hasta que estén
+implementadas.
+
+## Verificación de la consolidación
+
+La consolidación original comparó los repositorios de Git-Wreckers y
+Equipo 7, identificó qué elementos podían reutilizarse y documentó las
+decisiones de integración. Esa comparación sigue siendo válida como
+antecedente, pero el estado del código de LosMergeados ha evolucionado
+desde entonces.
+
+La versión actual de la documentación debe distinguir tres categorías:
+
+- **Implementado:** existe código funcional en `main` y forma parte de
+  la aplicación actual.
+- **Antecedente:** proviene de Git-Wreckers, Equipo 7 o de una etapa
+  anterior del proyecto y sirve para explicar decisiones de integración.
+- **Futuro:** aparece en el PRD, RFC, roadmap o investigación, pero
+  todavía no cuenta con una implementación integrada.
+
+Esta distinción evita que una decisión o propuesta histórica se
+interprete como una funcionalidad disponible.
+
+## Comprobación de la issue \#3
+
+| Actividad o criterio | Evidencia de cumplimiento |
+|----|----|
+| Revisar repositorios y documentos | Inventarios y documentación de ambos proyectos |
+| Identificar reutilización y duplicaciones | Comparación de servicios, modelos, interfaz, pruebas y prototipos |
+| Comparar tecnologías, estructuras y decisiones | FastAPI frente a Spring Boot; comparación de contratos, arquitectura y modelos |
+| Registrar qué integrar, descartar y adaptar | Tabla de decisiones de integración |
+| Registrar el resultado de la integración | Estado actual de `main`, persistencia PostgreSQL, Open Library e interfaz web |
+| Mantener seguimiento de trabajos futuros | Tabla de pendientes y dependencias |
+| Inventariar avances relevantes | Secciones de Git-Wreckers, Equipo 7 y LosMergeados |
+| Documentar decisiones | ADR y documentación de arquitectura/modelo/API |
+| Mantener responsables e issues | Issues existentes y flujo de trabajo del repositorio |
+
+La consolidación de los dos proyectos se considera documentada a nivel
+de arquitectura, decisiones y estado actual. La evolución posterior se
+registra mediante las issues, Pull Requests y actualizaciones de la
+wiki.

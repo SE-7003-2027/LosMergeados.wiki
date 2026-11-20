@@ -1,0 +1,432 @@
+# Fuentes de datos y APIs
+
+
+**Estado:** Implementación inicial de Open Library completada;
+evaluación de fuentes adicionales pendiente
+
+## 1. Pregunta
+
+¿Qué fuentes de datos gratuitas pueden utilizarse para construir el
+catálogo inicial de libros, cómics y manga, obtener metadatos y, cuando
+sea posible, identificar disponibilidad en México, sin depender
+inicialmente de plataformas de pago?
+
+## 2. Criterios de evaluación
+
+Las fuentes se evaluarán considerando:
+
+- Disponibilidad para un proyecto escolar y no comercial.
+- Documentación pública.
+- Acceso mediante API o datos estructurados.
+- Calidad y cantidad de metadatos.
+- Cobertura de libros, cómics o manga.
+- Posibilidad de identificar disponibilidad para México.
+- Límites de uso y frecuencia de solicitudes.
+- Requisitos de autenticación.
+- Licencias, atribución y condiciones de uso.
+- Privacidad y manejo de información.
+- Facilidad de integración con el backend.
+
+El hecho de que una fuente sea gratuita no significa que sus datos
+puedan utilizarse sin restricciones. Cada proveedor deberá revisarse de
+acuerdo con sus propios términos, documentación y límites de uso.
+
+## 3. Fuentes evaluadas
+
+| Fuente | Contenido | Datos disponibles | Acceso / condiciones | México | Decisión inicial |
+|----|----|----|----|----|----|
+| Google Books | Libros y parte de cómics/manga | Título, autores, descripción, categorías, portada, ISBN, preview, información de venta | API con clave; revisar atribución y condiciones de uso | Sí, mediante información de venta/acceso por país cuando esté disponible | Fuente principal propuesta para libros |
+| AniList | Manga y anime | Títulos, autores, géneros, etiquetas, descripción, fechas, portadas | API GraphQL pública; revisar límites y condiciones | No proporciona inventario o venta específica de México | Fuente principal propuesta para manga |
+| Comic Vine | Cómics | Series, números, personajes, autores, artistas y editoriales | API con clave; revisar condiciones de uso, atribución y límites | No proporciona disponibilidad comercial específica para México | Candidata para cómics, pendiente de prueba técnica |
+| Open Library | Libros y ediciones | ISBN, autores, temas, ediciones y portadas | Servicio público; uso de bajo volumen, con caché y User-Agent identificable | No proporciona disponibilidad comercial específica para México | Integración técnica implementada |
+| Jikan | Manga | Títulos, autores, géneros, información de publicación y portadas | API gratuita sin autenticación; servicio no oficial basado en MyAnimeList | No proporciona disponibilidad comercial en México | Alternativa o respaldo para prototipo |
+| Gutendex | Obras de dominio público | Títulos, autores, idiomas, formatos y enlaces | API pública | No proporciona disponibilidad comercial | Fuente opcional para clásicos |
+| Mercado Libre | Libros y otros productos disponibles en México | Precio, enlace y estado de publicaciones | API y autenticación; revisar condiciones de uso | Sí, mediante publicaciones disponibles | Evaluar posteriormente |
+
+### 3.1 Google Books
+
+Se propone como fuente principal para libros debido a la cantidad de
+metadatos disponibles y a que su información de venta y acceso puede
+incluir datos relacionados con un país específico.
+
+Los campos de venta y acceso deberán interpretarse de acuerdo con la
+información que realmente proporcione la API para México. El sistema no
+deberá asumir que un libro está disponible en México solamente porque
+exista en Google Books.
+
+### 3.2 AniList
+
+Se propone como fuente principal para manga.
+
+Su API GraphQL permite obtener información estructurada sobre títulos,
+autores, géneros, etiquetas, fechas, descripciones y portadas.
+
+El límite de solicitudes deberá respetarse y mantenerse configurable
+dentro del adaptador. Se deberá utilizar un limitador de solicitudes y,
+cuando corresponda, caché.
+
+### 3.3 Comic Vine
+
+Comic Vine es una fuente candidata para obtener información
+especializada sobre cómics.
+
+Antes de considerarla parte definitiva del MVP se deberá realizar una
+prueba técnica para comprobar:
+
+- Acceso actual a la API.
+- Obtención de una clave.
+- Funcionamiento de las solicitudes.
+- Cobertura de obras relevantes.
+- Calidad de los metadatos.
+- Límites de solicitudes.
+- Condiciones de uso y atribución.
+
+Si la prueba técnica no resulta viable, se podrá utilizar temporalmente
+Google Books para cubrir parte de la información de cómics mientras se
+investiga otra fuente.
+
+### 3.4 Open Library
+
+Open Library se considera una fuente complementaria para libros y
+ediciones.
+
+Inicialmente se propuso utilizarla para complementar información del
+catálogo mediante consultas de bajo volumen, respetando los límites del
+servicio e identificando correctamente al cliente.
+
+### Estado de implementación
+
+Se implementó una primera integración técnica con Open Library en el
+backend de Spring Boot.
+
+La integración permite buscar obras por título mediante:
+
+`GET /api/books/external?title={title}`
+
+El cliente `OpenLibraryClient` consulta el endpoint `/search.json` de
+Open Library y transforma los resultados a objetos `OpenLibraryBook`.
+
+Los datos disponibles actualmente pueden incluir:
+
+- Identificador de la obra en Open Library.
+- Título.
+- Autores.
+- Temas asociados.
+- Año de primera publicación.
+- URL de portada.
+- URL de la obra en Open Library.
+
+La consulta externa permite manejar resultados sin coincidencias y
+campos opcionales ausentes. Los errores de comunicación con el servicio
+externo se manejan mediante `OpenLibraryException` y se convierten en
+respuestas HTTP `502 Bad Gateway`.
+
+### Importación al catálogo local
+
+La integración actual también permite seleccionar una obra obtenida de
+Open Library e importarla al catálogo local mediante:
+
+`POST /api/books/import`
+
+La importación transforma el `OpenLibraryBook` al modelo interno y
+permite asignar el `format` y `status` correspondientes.
+
+Las obras importadas se almacenan mediante Spring Data JPA en
+PostgreSQL.
+
+El identificador de Open Library se conserva como `sourceId`. Este
+identificador es independiente del `id` interno de la aplicación y se
+utiliza para evitar importar dos veces la misma obra.
+
+La importación es idempotente respecto a `sourceId`: si la obra ya
+existe en el catálogo, no se crea un nuevo registro.
+
+Los resultados de la búsqueda externa continúan separados del catálogo
+mientras no se realice explícitamente la importación.
+
+### Pendientes de Open Library
+
+Aunque ya existe una integración funcional, todavía pueden realizarse
+mejoras:
+
+- Revisar y configurar las medidas de identificación del cliente
+  requeridas por Open Library, incluido un User-Agent apropiado.
+- Evaluar la incorporación de caché.
+- Evaluar mecanismos de control de solicitudes.
+- Verificar periódicamente los límites y condiciones de uso vigentes.
+- Evaluar qué metadatos externos conviene incorporar al modelo
+  normalizado.
+- Ampliar la información persistida cuando el modelo de datos lo
+  requiera.
+
+La integración actual representa una primera implementación funcional y
+no la implementación definitiva de todas las fuentes externas
+propuestas.
+
+### 3.5 Jikan
+
+Jikan se considera una alternativa para obtener información de manga
+durante el desarrollo del prototipo.
+
+Al ser una API no oficial basada en datos de MyAnimeList, se deberá
+considerar como una dependencia de respaldo y no como una garantía de
+disponibilidad permanente.
+
+### 3.6 Gutendex
+
+Gutendex puede utilizarse opcionalmente para incorporar obras de dominio
+público, principalmente literatura clásica.
+
+No se considera una fuente principal del catálogo, sino una posible
+fuente adicional para pruebas o contenido que pueda utilizarse sin
+depender de disponibilidad comercial.
+
+### 3.7 Mercado Libre
+
+Mercado Libre puede resultar útil posteriormente para obtener
+información relacionada con publicaciones disponibles en México.
+
+Sin embargo, no se propone como fuente principal del catálogo porque una
+publicación comercial no necesariamente representa disponibilidad
+permanente de una obra.
+
+Su posible integración se evaluará posteriormente, considerando
+autenticación, límites, condiciones de uso y disponibilidad de la API.
+
+## 4. Propuesta inicial
+
+La propuesta original de fuentes se mantiene como referencia para
+futuras integraciones, pero Open Library ya cuenta con una integración
+funcional en el backend.
+
+### Estado actual
+
+- **Open Library:** integración funcional para búsqueda e importación de
+  obras.
+- **Google Books:** fuente propuesta para una futura integración de
+  libros.
+- **AniList:** fuente propuesta para una futura integración de manga.
+- **Comic Vine:** candidata para cómics, condicionada a una prueba
+  técnica.
+
+### Segunda iteración
+
+Las siguientes actividades quedan pendientes:
+
+- Integración de fuentes adicionales.
+- Incorporación de caché para evitar consultas repetitivas.
+- Implementación o configuración de mecanismos de control de
+  solicitudes.
+- Identificación adecuada del cliente y revisión de límites y
+  condiciones de uso.
+- Evaluación de la integración de metadatos externos con el modelo de
+  datos normalizado.
+- Evaluación de fuentes que permitan obtener información de
+  disponibilidad en México.
+
+### Alternativas
+
+- **Jikan:** respaldo para información de manga durante el prototipo.
+- **Gutendex:** fuente opcional para obras de dominio público.
+- **Mercado Libre:** posible fuente posterior para información comercial
+  en México.
+
+Las fuentes adicionales no se consideran parte de la implementación
+actual hasta realizar las pruebas técnicas correspondientes.
+
+## 5. Disponibilidad en México
+
+La disponibilidad para México deberá manejarse de manera conservadora.
+
+Cuando una fuente proporcione información específica para México, el
+sistema deberá almacenar:
+
+- Fuente de la información.
+- Fecha de consulta.
+- Enlace correspondiente.
+- Estado proporcionado por la fuente.
+
+El sistema no deberá afirmar que una obra está disponible en México si
+la fuente no proporciona evidencia suficiente.
+
+Por ejemplo, si Google Books proporciona información de venta o acceso
+para México, se podrá mostrar dicha información indicando claramente la
+fuente.
+
+En caso de utilizar Mercado Libre posteriormente, la existencia de una
+publicación deberá interpretarse como una referencia a una publicación
+disponible en ese momento y no como garantía permanente de
+disponibilidad.
+
+## 6. Modelo de datos normalizado
+
+Para evitar que el sistema dependa directamente de la estructura de una
+API específica, se propone normalizar la información obtenida.
+
+Campos iniciales:
+
+- `id`
+- `source`
+- `sourceId`
+- `sourceUrl`
+- `type`
+- `title`
+- `alternateTitles`
+- `authors`
+- `artists`
+- `publisher`
+- `description`
+- `genres`
+- `tags`
+- `coverUrl`
+- `language`
+- `publicationDate`
+- `availability`
+- `retrievedAt`
+
+La estructura propuesta representa un modelo futuro y podrá modificarse
+cuando se diseñe el modelo definitivo de la base de datos.
+
+El modelo actualmente implementado es más pequeño y utiliza `sourceId`
+para relacionar una obra persistida con su fuente externa.
+
+## 7. Integración propuesta
+
+El flujo general para futuras fuentes será:
+
+``` text
+Usuario
+   |
+   v
+Frontend
+   |
+   v
+Backend
+   |
+   +--> Adaptador Google Books
+   |
+   +--> Adaptador AniList
+   |
+   +--> Adaptador Comic Vine
+   |
+   +--> Adaptador Open Library
+   |
+   v
+Limitador de solicitudes / Caché
+   |
+   v
+API externa
+   |
+   v
+Normalizador
+   |
+   v
+Deduplicador
+   |
+   v
+Catálogo
+   |
+   v
+Perfil / Sistema de recomendaciones
+```
+
+La integración actual de Open Library ya implementa parte de este flujo
+mediante `OpenLibraryClient`, `OpenLibraryBook` y el proceso de
+importación al catálogo.
+
+Cada fuente deberá manejarse mediante un adaptador independiente para
+evitar que los detalles de una API específica se propaguen al resto del
+sistema.
+
+Las claves de API, cuando sean necesarias, deberán mantenerse únicamente
+en el backend mediante variables de entorno.
+
+El frontend no deberá contener claves privadas.
+
+La falla de una fuente externa tampoco debería impedir que el sistema
+continúe utilizando las demás fuentes disponibles.
+
+## 8. Prueba técnica
+
+Antes de implementar definitivamente los adaptadores de las fuentes
+adicionales se propone realizar una prueba técnica.
+
+Como mínimo, se deberán consultar aproximadamente 10 obras por
+categoría:
+
+- 10 libros.
+- 10 cómics.
+- 10 mangas.
+
+Para cada fuente se deberá registrar:
+
+- Cobertura.
+- Calidad de los datos.
+- Cantidad de metadatos disponibles.
+- Idioma.
+- Calidad de portadas.
+- Disponibilidad de identificadores como ISBN.
+- Información de disponibilidad para México, cuando exista.
+- Facilidad de integración.
+- Límites de solicitudes.
+- Requisitos de autenticación.
+- Condiciones de uso.
+
+Comic Vine permanecerá como candidato para el MVP únicamente si la
+prueba confirma que su acceso y condiciones son adecuados para el
+proyecto.
+
+Si una fuente no resulta viable, se deberá documentar la razón y buscar
+una alternativa antes de considerarla parte de la implementación
+definitiva.
+
+## 9. Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|----|----|
+| API externa no disponible | Utilizar varias fuentes y adaptadores independientes |
+| Cambios en una API | Encapsular cada fuente en su propio adaptador |
+| Límites de solicitudes | Implementar rate limiting y caché |
+| Datos incompletos | Combinar varias fuentes y normalizar información |
+| Información incorrecta de disponibilidad | Mostrar siempre la fuente y fecha de consulta |
+| API requiere clave | Mantener claves únicamente en el backend |
+| Cambio en condiciones de uso | Revisar periódicamente la documentación del proveedor |
+| Duplicados entre fuentes | Utilizar identificadores como ISBN y reglas de deduplicación |
+| Dependencia de una fuente no oficial | Mantener alternativas y documentar la dependencia |
+
+## 10. Decisiones y trabajo pendiente
+
+Con base en el estado actual del proyecto:
+
+1.  Mantener **Open Library** como fuente externa actualmente integrada
+    para búsqueda e importación de obras.
+2.  Mantener **Google Books** como candidata para una futura integración
+    de libros.
+3.  Mantener **AniList** como candidata para una futura integración de
+    manga.
+4.  Evaluar **Comic Vine** como candidata para cómics mediante una
+    prueba técnica.
+5.  Mantener **Jikan** como alternativa para el prototipo.
+6.  Considerar **Gutendex** como fuente opcional para obras de dominio
+    público.
+7.  Dejar **Mercado Libre** para una etapa posterior.
+8.  Mostrar la disponibilidad en México únicamente cuando exista
+    información proporcionada por la fuente.
+9.  Evaluar caché, control de solicitudes y mecanismos adecuados de
+    identificación del cliente para las integraciones externas.
+10. Ampliar el modelo normalizado cuando las nuevas fuentes y
+    funcionalidades lo requieran.
+
+## 11. Fuentes consultadas
+
+- Google Books API Documentation.
+- Open Library API Documentation.
+- AniList API Documentation.
+- Comic Vine API Documentation.
+- Jikan API Documentation.
+- Gutendex API Documentation.
+- Mercado Libre Developers Documentation.
+
+La información de límites, autenticación, disponibilidad y condiciones
+deberá verificarse nuevamente antes de implementar cada integración, ya
+que puede cambiar con el tiempo.

@@ -1,0 +1,689 @@
+# Arquitectura
+
+
+## 1. Objetivo
+
+El objetivo de este documento es describir la arquitectura actual del
+sistema de exploración y recomendación de libros, cómics y manga
+disponibles en México.
+
+La arquitectura busca separar las diferentes partes del sistema para
+facilitar el desarrollo, mantenimiento y futuras modificaciones del
+proyecto.
+
+El documento distingue entre los componentes actualmente implementados y
+los componentes previstos para etapas posteriores del desarrollo.
+
+------------------------------------------------------------------------
+
+## 2. Arquitectura general
+
+El sistema está organizado principalmente en los siguientes componentes:
+
+- **Frontend:** interfaz web con la que interactúa el usuario.
+- **Backend:** aplicación Spring Boot encargada de procesar las
+  peticiones y aplicar la lógica del sistema.
+- **Base de datos:** PostgreSQL utilizada para almacenar de forma
+  persistente la información del catálogo.
+- **Fuentes externas:** servicios externos utilizados para consultar
+  información adicional sobre libros, cómics y manga.
+- **Sistema de recomendaciones:** componente previsto para generar
+  recomendaciones personalizadas en etapas posteriores.
+
+La comunicación principal entre frontend y backend se realiza mediante
+HTTP utilizando una API REST.
+
+La arquitectura actual es:
+
+``` text
+                         ┌─────────────────┐
+                         │     Usuario     │
+                         └────────┬────────┘
+                                  │
+                                  ▼
+                         ┌─────────────────┐
+                         │    Frontend     │
+                         │ HTML / CSS / JS │
+                         └────────┬────────┘
+                                  │
+                              HTTP / REST
+                                  │
+                                  ▼
+                         ┌─────────────────┐
+                         │    Spring Boot  │
+                         │     Backend     │
+                         └───────┬─┬───────┘
+                                 │ │
+                    ┌────────────┘ └────────────┐
+                    │                           │
+                    ▼                           ▼
+           ┌─────────────────┐         ┌─────────────────┐
+           │ Spring Data JPA │         │  Open Library   │
+           │    + Hibernate  │         │       API       │
+           └────────┬────────┘         └─────────────────┘
+                    │
+                    ▼
+           ┌─────────────────┐
+           │   PostgreSQL    │
+           │      Neon       │
+           └─────────────────┘
+```
+
+El backend funciona como intermediario entre el frontend, la base de
+datos y las fuentes externas.
+
+La generación de recomendaciones todavía no forma parte del flujo
+principal implementado y se incorporará posteriormente.
+
+------------------------------------------------------------------------
+
+## 3. Frontend
+
+El frontend proporciona la interfaz web del sistema.
+
+Actualmente utiliza:
+
+- HTML para la estructura.
+- CSS para los estilos.
+- JavaScript para la interacción y comportamiento de la interfaz.
+
+Los archivos estáticos se encuentran en `src/main/resources/static/` y
+son servidos directamente por Spring Boot.
+
+Actualmente el frontend permite:
+
+- Explorar el catálogo local.
+- Buscar obras en el catálogo.
+- Filtrar obras por formato y estatus.
+- Consultar el detalle de una obra.
+- Buscar obras externas mediante Open Library.
+- Mostrar resultados de búsquedas externas.
+- Seleccionar e importar obras externas al catálogo local.
+
+El frontend se comunica con el backend mediante peticiones HTTP a los
+endpoints de la API REST.
+
+Como frontend y backend comparten origen durante la ejecución local, no
+se requiere configuración de CORS para esta comunicación.
+
+El detalle de la interfaz se documenta en [Vista web](Vista-web).
+
+Las funcionalidades de registro, inicio de sesión, valoraciones y
+recomendaciones personalizadas todavía están previstas para etapas
+posteriores.
+
+------------------------------------------------------------------------
+
+## 4. Backend
+
+El backend está implementado con **Java 21 y Spring Boot 3**, utilizando
+Maven como gestor de dependencias y el Maven Wrapper incluido en el
+repositorio.
+
+Entre sus responsabilidades actuales se encuentran:
+
+- Procesar las peticiones HTTP.
+- Gestionar el catálogo de obras.
+- Consultar y filtrar información almacenada.
+- Comunicarse con Open Library.
+- Importar obras externas al catálogo local.
+- Validar información recibida desde el frontend.
+- Evitar importaciones duplicadas.
+- Manejar errores.
+- Proporcionar la API REST utilizada por el frontend.
+
+La API se documenta automáticamente con OpenAPI y puede consultarse
+mediante Swagger UI en `/swagger-ui.html`.
+
+Los errores de la API utilizan el formato estándar *Problem Details* y
+no exponen información interna del servidor.
+
+La persistencia se realiza mediante **Spring Data JPA**, utilizando
+Hibernate como implementación de JPA y PostgreSQL como sistema gestor de
+base de datos.
+
+------------------------------------------------------------------------
+
+## 5. Base de datos
+
+La aplicación utiliza una base de datos relacional **PostgreSQL** para
+almacenar de forma persistente la información del catálogo.
+
+La instancia utilizada durante el desarrollo está alojada en **Neon**,
+un servicio administrado que proporciona PostgreSQL.
+
+La conexión entre Spring Boot y PostgreSQL se configura mediante
+variables de entorno:
+
+``` text
+DB_URL
+DB_USERNAME
+DB_PASSWORD
+```
+
+Las credenciales no forman parte del código fuente ni deben almacenarse
+en el repositorio.
+
+### Persistencia mediante JPA
+
+El acceso a la base de datos se realiza mediante **Spring Data JPA**.
+
+Las entidades Java representan los registros persistentes y Hibernate se
+encarga de traducir las operaciones realizadas mediante JPA a
+operaciones SQL ejecutadas sobre PostgreSQL.
+
+En el catálogo actual se utiliza `BookEntity` como entidad persistente y
+`BookRepository` como repositorio para realizar operaciones sobre los
+registros.
+
+La estructura conceptual es:
+
+``` text
+Book
+ │
+ │ modelo utilizado por la aplicación
+ ▼
+BookEntity
+ │
+ │ JPA / Hibernate
+ ▼
+BookRepository
+ │
+ │ SQL
+ ▼
+PostgreSQL
+ │
+ ▼
+Neon
+```
+
+La tabla principal del catálogo contiene información como:
+
+- Identificador de la obra.
+- Título.
+- Autor.
+- Género.
+- Formato.
+- Estatus de publicación.
+- Identificador de origen de Open Library.
+
+El identificador de Open Library se almacena como `sourceId` y tiene una
+restricción de unicidad para evitar importar varias veces la misma obra.
+
+Actualmente Hibernate está configurado mediante:
+
+``` properties
+spring.jpa.hibernate.ddl-auto=update
+```
+
+Esto permite que Hibernate actualice el esquema de la base de datos de
+acuerdo con las entidades durante la etapa actual de desarrollo.
+
+Para una etapa posterior se contempla incorporar un sistema de
+migraciones de base de datos, como Flyway, para controlar explícitamente
+la evolución del esquema.
+
+------------------------------------------------------------------------
+
+## 6. Fuentes de datos y APIs
+
+El sistema utiliza **Open Library** como fuente externa para consultar
+información bibliográfica.
+
+El backend se comunica con Open Library mediante un cliente específico
+denominado `OpenLibraryClient`.
+
+Actualmente la búsqueda externa se realiza por título mediante el
+endpoint:
+
+``` text
+GET /api/books/external?title=...
+```
+
+El backend consulta Open Library y transforma los resultados recibidos a
+objetos `OpenLibraryBook`.
+
+Entre los datos que pueden obtenerse se encuentran:
+
+- Identificador de la obra.
+- Título.
+- Autores.
+- Subjects o temas.
+- Año de primera publicación.
+- URL de portada.
+- URL de la obra en Open Library.
+
+La información externa no se almacena automáticamente. Primero se
+muestra al usuario y este selecciona la obra que desea importar.
+
+Para importar una obra se utiliza:
+
+``` text
+POST /api/books/import
+```
+
+Durante la importación, el usuario proporciona también el formato y el
+estatus de publicación.
+
+El identificador de Open Library (`sourceId`) se utiliza para detectar
+obras que ya fueron importadas.
+
+Si una obra con el mismo `sourceId` ya existe en el catálogo, la
+aplicación devuelve el registro existente en lugar de crear un
+duplicado.
+
+Actualmente algunos datos obtenidos de Open Library todavía no se
+persisten en el modelo local, como el año de publicación, la URL de
+portada y la URL de la fuente.
+
+La integración con fuentes externas se mantiene separada de la lógica
+principal del catálogo para facilitar futuras ampliaciones o
+sustituciones.
+
+------------------------------------------------------------------------
+
+## 7. Sistema de recomendaciones
+
+El sistema de recomendaciones será uno de los componentes principales
+del proyecto, pero todavía no forma parte de la funcionalidad
+implementada actualmente.
+
+La estrategia inicial propuesta es utilizar **filtrado basado en
+contenido (Content-Based Filtering)**.
+
+Este enfoque podrá utilizar características de las obras, por ejemplo:
+
+- Género.
+- Autor.
+- Tipo de obra.
+- Temas.
+- Etiquetas.
+- Características obtenidas de las fuentes de datos.
+
+También se considerará la información proporcionada por los usuarios,
+como sus calificaciones y preferencias.
+
+El flujo previsto será:
+
+``` text
+Información de las obras
+          │
+          ▼
+     Características
+          │
+          ▼
+Representación de las obras
+          │
+          ▼
+Comparación / similitud
+          │
+          ▼
+   Recomendaciones
+          │
+          ▼
+        Usuario
+```
+
+La arquitectura busca permitir que el sistema de recomendaciones pueda
+modificarse sin realizar cambios importantes en el resto de los
+componentes.
+
+En etapas posteriores podrá investigarse la incorporación de filtrado
+colaborativo o un enfoque híbrido si la cantidad y calidad de los datos
+disponibles lo permiten.
+
+------------------------------------------------------------------------
+
+## 8. Comunicación entre componentes
+
+La comunicación principal de la implementación actual sigue este flujo:
+
+``` text
+Usuario
+   │
+   ▼
+Frontend
+   │
+   │ Petición HTTP
+   ▼
+Backend Spring Boot
+   │
+   ├──────────────► PostgreSQL / Neon
+   │
+   └──────────────► Open Library
+```
+
+Para consultar el catálogo local:
+
+``` text
+Frontend
+   │
+   │ GET /api/books
+   ▼
+BookController
+   │
+   ▼
+BookCatalog
+   │
+   ▼
+BookRepository
+   │
+   ▼
+PostgreSQL
+   │
+   ▼
+Respuesta JSON
+   │
+   ▼
+Frontend
+```
+
+Para realizar una búsqueda externa:
+
+``` text
+Frontend
+   │
+   │ GET /api/books/external?title=...
+   ▼
+BookController
+   │
+   ▼
+OpenLibraryClient
+   │
+   ▼
+Open Library API
+   │
+   ▼
+OpenLibraryBook
+   │
+   ▼
+Respuesta JSON
+   │
+   ▼
+Frontend
+```
+
+Para importar una obra:
+
+``` text
+Frontend
+   │
+   │ POST /api/books/import
+   ▼
+BookController
+   │
+   ▼
+BookCatalog
+   │
+   ├── comprobar sourceId
+   │
+   ├── construir BookEntity
+   │
+   ▼
+BookRepository
+   │
+   ▼
+PostgreSQL
+```
+
+Este diseño permite mantener separadas las responsabilidades de
+presentación, lógica de negocio, persistencia e integración con
+servicios externos.
+
+------------------------------------------------------------------------
+
+## 9. Organización del backend
+
+El código se organiza por funcionalidad, manteniendo separadas las
+responsabilidades dentro de cada componente.
+
+La estructura actual es:
+
+``` text
+src/main/java/mx/losmergeados/recomendador/
+├── RecomendadorApplication.java
+├── book/
+│   ├── Book.java
+│   ├── BookCatalog.java
+│   ├── BookController.java
+│   ├── BookEntity.java
+│   ├── BookRepository.java
+│   ├── Format.java
+│   ├── ImportBookRequest.java
+│   ├── PublicationStatus.java
+│   └── source/
+│       ├── OpenLibraryBook.java
+│       ├── OpenLibraryClient.java
+│       └── OpenLibraryException.java
+└── health/
+    └── HealthController.java
+```
+
+Los recursos de la aplicación se organizan de la siguiente manera:
+
+``` text
+src/main/resources/
+├── application.properties
+└── static/
+    ├── index.html
+    ├── css/
+    └── js/
+```
+
+Las pruebas automatizadas se encuentran en:
+
+``` text
+src/test/java/
+```
+
+La organización por funcionalidad permite que futuras partes del sistema
+puedan incorporarse sin concentrar toda la lógica en un único paquete o
+archivo.
+
+Entre los componentes previstos para etapas posteriores se encuentran
+funcionalidades relacionadas con usuarios, valoraciones y
+recomendaciones.
+
+------------------------------------------------------------------------
+
+## 10. Seguridad
+
+Aunque el proyecto se encuentra todavía en desarrollo, se consideran
+medidas básicas de seguridad.
+
+Actualmente se aplican, entre otras, las siguientes medidas:
+
+- Validación de datos recibidos.
+- Manejo controlado de errores.
+- No exposición de información interna del servidor mediante mensajes de
+  error.
+- Uso de variables de entorno para las credenciales de la base de datos.
+- No almacenamiento de credenciales reales en el repositorio.
+- Validación de URLs externas en la interfaz antes de utilizarlas.
+
+La autenticación y autorización de usuarios todavía no están
+implementadas.
+
+Para una etapa posterior se contempla utilizar Spring Security y
+establecer mecanismos de autenticación, autorización y protección de
+información asociada a los usuarios.
+
+------------------------------------------------------------------------
+
+## 11. Manejo de errores
+
+Los diferentes componentes manejan los errores de forma controlada.
+
+El backend contempla respuestas apropiadas ante situaciones como:
+
+- Peticiones inválidas.
+- Recursos inexistentes.
+- Errores de conexión con la base de datos.
+- Errores al consultar Open Library.
+- Identificadores de obras inválidos.
+- Intentos de importar información incompleta.
+- Errores internos del servidor.
+
+La integración con Open Library utiliza excepciones específicas para
+representar errores producidos durante las consultas externas.
+
+El frontend muestra mensajes comprensibles para el usuario sin exponer
+información técnica innecesaria.
+
+------------------------------------------------------------------------
+
+## 12. Despliegue
+
+Durante el desarrollo, la aplicación Spring Boot se ejecuta localmente y
+utiliza una instancia PostgreSQL alojada en Neon.
+
+La arquitectura actual permite separar la aplicación y la base de datos:
+
+``` text
+Equipo del desarrollador
+        │
+        ▼
+Spring Boot
+        │
+        │ conexión PostgreSQL
+        ▼
+Neon
+        │
+        ▼
+PostgreSQL
+```
+
+La configuración de conexión se realiza mediante variables de entorno,
+evitando almacenar credenciales en el código fuente.
+
+El despliegue definitivo de la aplicación todavía está pendiente de
+definirse.
+
+Para una futura configuración de producción deberán considerarse:
+
+- Plataforma de alojamiento del backend.
+- Configuración de la base de datos.
+- Variables de entorno.
+- Credenciales y secretos.
+- Comunicación segura entre servicios.
+- Costos y limitaciones de los servicios utilizados.
+- Estrategia de migraciones de la base de datos.
+
+------------------------------------------------------------------------
+
+## 13. Control de versiones
+
+El desarrollo utiliza Git y GitHub.
+
+La rama `main` se mantiene protegida y los cambios se realizan mediante
+Pull Requests.
+
+El flujo general es:
+
+``` text
+main
+ │
+ ├── feature/...
+ ├── docs/...
+ ├── spike/...
+ └── fix/...
+        │
+        ▼
+    Pull Request
+        │
+        ▼
+     Revisiones
+        │
+        ▼
+       Merge
+        │
+        ▼
+       main
+```
+
+Las reglas específicas para ramas, commits, Issues y Pull Requests se
+encuentran en `CONTRIBUTING.md` y en la [Guía de
+colaboración](Guia-de-colaboracion).
+
+------------------------------------------------------------------------
+
+## 14. Decisiones actuales
+
+Las principales decisiones técnicas actuales son:
+
+| Componente                 | Implementación actual       |
+|----------------------------|-----------------------------|
+| Frontend                   | HTML, CSS y JavaScript      |
+| Backend                    | Java 21 + Spring Boot 3     |
+| API                        | Spring Web / REST           |
+| Documentación de API       | OpenAPI / Swagger UI        |
+| Persistencia               | Spring Data JPA + Hibernate |
+| Base de datos              | PostgreSQL                  |
+| Proveedor de base de datos | Neon                        |
+| Integración externa        | Open Library API            |
+| Pruebas                    | JUnit 5 + Mockito + MockMvc |
+| Comunicación               | HTTP/REST                   |
+| Recomendaciones iniciales  | Content-Based Filtering     |
+| Control de versiones       | Git + GitHub                |
+| Documentación              | Markdown + Quarto           |
+
+Estas decisiones representan el estado actual del proyecto y pueden
+modificarse mediante los mecanismos de revisión y documentación
+establecidos por el equipo.
+
+------------------------------------------------------------------------
+
+## 15. Decisiones pendientes
+
+Todavía quedan algunas decisiones por definir:
+
+- Mecanismo de autenticación y autorización.
+- Estructura definitiva del modelo de usuarios.
+- Modelo definitivo para valoraciones y preferencias.
+- Estructura de géneros y clasificación de obras.
+- Método concreto para calcular la similitud entre obras.
+- Estrategia para manejar el problema de usuarios nuevos.
+- Incorporación de recomendaciones personalizadas.
+- Posible incorporación de filtrado colaborativo.
+- Estrategia definitiva de despliegue.
+- Sistema de migraciones de la base de datos.
+- Modelo para representar obras, ediciones y volúmenes cuando el sistema
+  lo requiera.
+
+Estas decisiones se irán definiendo conforme avance el desarrollo.
+
+------------------------------------------------------------------------
+
+## 16. Relación con el PRD y RFC
+
+Esta arquitectura complementa los documentos de requisitos y decisiones
+técnicas del proyecto.
+
+El **PRD** define principalmente qué debe hacer el sistema y cuáles son
+sus requisitos.
+
+El **RFC** documenta las decisiones y propuestas técnicas generales para
+construir el sistema.
+
+Este documento representa la aplicación de esas decisiones a nivel de
+arquitectura y organización de componentes.
+
+Los tres documentos deberán mantenerse alineados conforme avance el
+proyecto.
+
+------------------------------------------------------------------------
+
+## 17. Estado del documento
+
+**Versión:** 2.0
+
+**Estado:** Arquitectura actualizada conforme a la implementación actual
+del proyecto, incluyendo persistencia PostgreSQL mediante Spring Data
+JPA, base de datos alojada en Neon e integración con Open Library.
+
+Esta arquitectura representa el estado actual de la implementación y
+también identifica los componentes previstos para futuras etapas del
+sistema.
+
+Las modificaciones importantes de arquitectura deberán documentarse para
+mantener un registro de las decisiones técnicas del proyecto.
